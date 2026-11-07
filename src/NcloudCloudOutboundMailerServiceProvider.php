@@ -41,7 +41,11 @@
             $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'ncloud-mailer');
             
             if ($this->isConfigValid()) {
-                Mail::extend('ncloud', function ($config) {
+                // Laravel 13부터 Manager::extend 콜백은 매니저 인스턴스에 바인딩되므로
+                // 서비스 프로바이더의 $this 대신 컨테이너를 명시적으로 캡처한다.
+                $app = $this->app;
+
+                Mail::extend('ncloud', function ($config) use ($app) {
                     $authKey = $config['auth_key'] ?? Config::get('ncloud-cloud-outbound-mailer.auth_key');
                     $serviceSecret = $config['service_secret'] ?? Config::get('ncloud-cloud-outbound-mailer.service_secret');
                     $timeout = $config['timeout'] ?? Config::get('ncloud-cloud-outbound-mailer.timeout', 30);
@@ -50,7 +54,7 @@
                     return new NcloudMailerDriver(
                         $authKey,
                         $serviceSecret,
-                        $this->app->make(LoggerInterface::class),
+                        $app->make(LoggerInterface::class),
                         $timeout,
                         $retries
                     );
