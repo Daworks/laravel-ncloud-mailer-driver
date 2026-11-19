@@ -8,6 +8,7 @@
     use GuzzleHttp\Psr7\Request;
     use GuzzleHttp\Handler\MockHandler;
     use GuzzleHttp\HandlerStack;
+    use GuzzleHttp\Middleware;
     use GuzzleHttp\Psr7\Response;
     use Mockery;
     use PHPUnit\Framework\TestCase;
@@ -178,15 +179,48 @@
         }
 
         /**
+         * Guzzle 8 은 헤더 값으로 문자열만 받는다. 첨부 업로드와 본문 발송 모두
+         * 서명 헤더가 문자열로 실리고, 서명이 그 타임스탬프로 계산되어야 한다.
+         */
+        public function testSendsSignedStringHeadersForUploadAndMail(): void
+        {
+            $history = [];
+
+            $this->send([
+                new Response(201, [], json_encode(['files' => [['fileId' => 'file-1']]])),
+                new Response(201, [], json_encode(['requestId' => 'req-1', 'count' => 1])),
+            ], true, $history);
+
+            $this->assertCount(2, $history);
+
+            foreach (['/api/v1/files' => $history[0]['request'], '/api/v1/mails' => $history[1]['request']] as $uri => $request) {
+                $this->assertSame($uri, $request->getUri()->getPath());
+
+                $timestamp = $request->getHeaderLine('x-ncp-apigw-timestamp');
+                $this->assertMatchesRegularExpression('/^\d{13}$/', $timestamp);
+                $this->assertSame('test-key', $request->getHeaderLine('x-ncp-iam-access-key'));
+                $this->assertSame(
+                    base64_encode(hash_hmac('sha256', "POST {$uri}\n{$timestamp}\ntest-key", 'test-secret', true)),
+                    $request->getHeaderLine('x-ncp-apigw-signature-v2')
+                );
+            }
+
+            $mailRequest = $history[1]['request'];
+            $this->assertStringStartsWith('application/json', $mailRequest->getHeaderLine('Content-Type'));
+            $this->assertSame(['file-1'], json_decode((string) $mailRequest->getBody(), true)['attachFileIds']);
+        }
+
+        /**
          * 메일 한 통을 주어진 응답(들)으로 발송하고 SentMessage 를 돌려준다.
          */
-        private function send(Response|array $responses, bool $withAttachment = false): SentMessage
+        private function send(Response|array $responses, bool $withAttachment = false, array &$history = []): SentMessage
         {
             $driver = new NcloudMailerDriver('test-key', 'test-secret', new NullLogger());
 
-            $client = new Client([
-                'handler' => HandlerStack::create(new MockHandler(is_array($responses) ? $responses : [$responses])),
-            ]);
+            $stack = HandlerStack::create(new MockHandler(is_array($responses) ? $responses : [$responses]));
+            $stack->push(Middleware::history($history));
+
+            $client = new Client(['handler' => $stack]);
 
             $clientProperty = new \ReflectionProperty($driver, 'client');
             $clientProperty->setAccessible(true);

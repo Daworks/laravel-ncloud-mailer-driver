@@ -10,13 +10,14 @@
 | 10.x        | ^8.1 - ^8.2   | ^1.0      |
 | 11.x        | ^8.2 - ^8.3   | ^1.0      |
 | 12.x        | ^8.2 - ^8.4   | ^1.0      |
-| 13.x        | ^8.3 - ^8.4   | ^1.2      |
+| 13.x        | ^8.3 - ^8.4   | ^1.2.1    |
 
 ## 요구사항
 
 - PHP ^8.2|^8.3|^8.4
 - Laravel ^9.0|^10.0|^11.0|^12.0|^13.0
-- Symfony Mailer ^6.4|^7.0
+- Symfony Mailer ^6.4|^7.0|^8.0
+- Guzzle ^7.2|^8.0
 - NCloud Cloud Outbound Mailer 서비스 계정
 
 ## 설치
@@ -25,6 +26,8 @@
 ```bash
 composer require daworks/ncloud-outbound-mailer-driver "^1.0"
 ```
+
+Laravel 13에서 Symfony 8·Guzzle 8과 함께 쓰려면 1.2.1 이상이 필요합니다(1.2.0 이하는 의존성 충돌로 설치되지 않습니다).
 
 
 ## 설정

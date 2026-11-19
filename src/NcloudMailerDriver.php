@@ -71,21 +71,13 @@
 
                 $attachments = $this->uploadAttachments($email);
 
-                $timestamp = $this->getTimestamp();
-                $signature = $this->makeSignature($timestamp, '/api/v1/mails');
-
                 $emailData = $this->formatEmailData($email, $attachments);
 
                 $attempts = 0;
                 do {
                     try {
                         $response = $this->client->post($this->apiEndpoint, [
-                            'headers' => [
-                                'Content-Type'             => 'application/json',
-                                'x-ncp-apigw-timestamp'    => $timestamp,
-                                'x-ncp-iam-access-key'     => $this->authKey,
-                                'x-ncp-apigw-signature-v2' => $signature,
-                            ],
+                            'headers' => $this->authHeaders('/api/v1/mails'),
                             'json'    => $emailData,
                         ]);
 
@@ -227,16 +219,10 @@
 
             do {
                 $attempts++;
-                $timestamp = $this->getTimestamp();
-                $signature = $this->makeSignature($timestamp, '/api/v1/files');
 
                 try {
                     $response = $this->client->post($this->fileApiEndpoint, [
-                        'headers'   => [
-                            'x-ncp-apigw-timestamp'    => $timestamp,
-                            'x-ncp-iam-access-key'     => $this->authKey,
-                            'x-ncp-apigw-signature-v2' => $signature,
-                        ],
+                        'headers'   => $this->authHeaders('/api/v1/files'),
                         'multipart' => [
                             [
                                 'name'     => 'fileList',
@@ -275,6 +261,23 @@
                 ]), ['error' => $reason]);
                 sleep(1);
             } while (true);
+        }
+
+        /**
+         * ncloud API Gateway 인증 헤더를 만든다. 서명은 호출할 때마다 새 타임스탬프로 만든다.
+         *
+         * Guzzle 8 은 헤더 값으로 문자열만 받으므로 타임스탬프를 문자열로 넘긴다
+         * (정수를 넘기면 요청 전에 InvalidArgumentException 이 난다).
+         */
+        protected function authHeaders(string $uri): array
+        {
+            $timestamp = $this->getTimestamp();
+
+            return [
+                'x-ncp-apigw-timestamp'    => (string) $timestamp,
+                'x-ncp-iam-access-key'     => $this->authKey,
+                'x-ncp-apigw-signature-v2' => $this->makeSignature($timestamp, $uri),
+            ];
         }
 
         protected function makeSignature(int $timestamp, string $uri): string
