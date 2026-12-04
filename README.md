@@ -1,5 +1,19 @@
 # NCloud Outbound Mailer Driver for Laravel
 
+> **⚠️ 이 패키지는 더 이상 유지보수하지 않습니다 (abandoned).** 대신 [daworks/simple-n-easy-notification-service](https://github.com/Daworks/simple-n-easy-notification-service)를 사용하세요.
+>
+> ```bash
+> composer require daworks/simple-n-easy-notification-service
+> ```
+>
+> Ncloud Cloud Outbound Mailer가 Simple & Easy Notification Service(SENS)로 통합되어, 기존 v1 메일 API는 SENS로 이관된 프로젝트에서만 이관 후 12개월 동안 쓸 수 있습니다.
+>
+> **옮기는 방법**
+>
+> 1. 새 패키지를 설치합니다: `composer require daworks/simple-n-easy-notification-service`
+> 2. 바로 이 드라이버를 제거합니다: `composer remove daworks/ncloud-outbound-mailer-driver`. 두 패키지가 같은 `ncloud` transport 이름을 쓰므로 함께 설치해 두면 안 됩니다. `config/mail.php`의 `'transport' => 'ncloud'` 설정은 그대로 씁니다.
+> 3. `.env`에 `SENS_MAIL_SERVICE_ID`를 추가합니다. 인증키 이름도 `NCLOUD_AUTH_KEY` → `NCLOUD_ACCESS_KEY`, `NCLOUD_SERVICE_SECRET` → `NCLOUD_SECRET_KEY`로 바꿉니다.
+
 이 패키지는 Laravel 프레임워크에서 NCloud Cloud Outbound Mailer를 사용할 수 있게 해주는 메일러 드라이버입니다.
 
 ## 버전 호환성
